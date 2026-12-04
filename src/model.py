@@ -272,3 +272,10 @@ class TransformerClassifier(nn.Module):
         if not attention_mask.any(dim=1).all():
             raise ValueError("В последовательности не должно быть только PAD-токенов.")
 
+        # Преобразуем ID токенов в векторы.
+        x = self.embedding(input_ids)
+
+        # Последовательно применяем все блоки Transformer.
+        for block in self.blocks:
+            x, _ = block(x, attention_mask)
+
