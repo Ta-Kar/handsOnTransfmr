@@ -45,3 +45,28 @@ def build_vocab(
 
     return vocab
 
+
+def encode(
+    text: str,
+    vocab: dict[str, int],
+    max_length: int = 256,
+) -> list[int]:
+    """Преобразует текст в ID токенов и обрезает длинные последовательности."""
+
+    if max_length <= 0:
+        raise ValueError("max_length должен быть положительным числом.")
+    if "<UNK>" not in vocab:
+        raise ValueError("В словаре должен быть специальный токен <UNK>.")
+
+    # Сначала разбиваем текст на токены.
+    tokens = tokenize(text)
+
+    if not tokens:
+        raise ValueError("Текст не содержит токенов.")
+
+    # Неизвестные слова заменяем на ID токена <UNK>.
+    token_ids = [vocab.get(token, vocab["<UNK>"]) for token in tokens]
+
+    # Обрезаем слишком длинный текст до заданной длины.
+    return token_ids[:max_length]
+
