@@ -20,15 +20,19 @@ class TokenAndPositionEmbedding(nn.Module):
     ) -> None:
         super().__init__()
 
-        # ЗАДАЧА 1:
-        # Создай nn.Embedding для ID токенов.
-        # В словаре vocab_size токенов, размер каждого вектора — d_model.
-        #
-        # ЗАДАЧА 2:
-        # Создай второй nn.Embedding для позиций.
-        # В нём должно быть max_seq_len векторов размерности d_model.
+        # Таблица обучаемых векторов для токенов.
+        # padding_idx указывает PyTorch, что вектор <PAD> не нужно обучать.
+        self.token_embedding = nn.Embedding(
+            num_embeddings=vocab_size,
+            embedding_dim=d_model,
+            padding_idx=pad_idx,
+        )
 
-        raise NotImplementedError("Слой эмбеддингов пока не реализован.")
+        # Отдельная обучаемая таблица векторов для позиций в последовательности.
+        self.position_embedding = nn.Embedding(
+            num_embeddings=max_seq_len,
+            embedding_dim=d_model,
+        )
 
     def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
         """Возвращает векторы для input_ids формы (размер пакета, длина последовательности)."""
