@@ -259,7 +259,7 @@ class TransformerClassifier(nn.Module):
         self.classifier = nn.Linear(d_model, num_classes)
 
     def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
-        """Проверяет вход и создаёт маску настоящих токенов."""
+        """Преобразует последовательности токенов в оценки классов."""
 
         # Проверяем, что вход имеет форму (batch, sequence_length).
         if input_ids.ndim != 2:
@@ -278,4 +278,21 @@ class TransformerClassifier(nn.Module):
         # Последовательно применяем все блоки Transformer.
         for block in self.blocks:
             x, _ = block(x, attention_mask)
+
+        # Создаём маску для усреднения: 1 для настоящих токенов, 0 для PAD.
+        pooling_mask = attention_mask.unsqueeze(-1).to(dtype=x.dtype)
+
+        # Складываем представления настоящих токенов.
+        summed_vectors = (x * pooling_mask).sum(dim=1)
+
+        # Считаем количество настоящих токенов в каждом отзыве.
+        valid_token_counts = pooling_mask.sum(dim=1)
+
+        # Получаем одно среднее представление для каждого отзыва.
+        pooled = summed_vectors / valid_token_counts
+
+        # Получаем оценки двух классов.
+        logits = self.classifier(pooled)
+
+        return logits
 
