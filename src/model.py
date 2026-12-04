@@ -167,3 +167,25 @@ class FeedForwardNetwork(nn.Module):
         hidden = self.activation(hidden)
         output = self.linear2(hidden)
         return output
+
+
+class TransformerBlock(nn.Module):
+    """Один блок Transformer: Attention и Feed Forward с нормализацией."""
+
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        d_ff: int,
+    ) -> None:
+        super().__init__()
+
+        # Механизм многоголового внимания.
+        self.attention = MultiHeadSelfAttention(d_model, n_heads)
+
+        # Полносвязная сеть.
+        self.feed_forward = FeedForwardNetwork(d_model, d_ff)
+
+        # Два независимых слоя нормализации.
+        self.norm1 = nn.LayerNorm(d_model)
+        self.norm2 = nn.LayerNorm(d_model)
