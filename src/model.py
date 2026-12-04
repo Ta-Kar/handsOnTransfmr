@@ -54,3 +54,95 @@ class TokenAndPositionEmbedding(nn.Module):
         # PyTorch автоматически повторяет её по batch при сложении.
         # Результат имеет форму (batch_size, sequence_length, d_model).
         return token_vectors + position_vectors
+
+
+class MultiHeadSelfAttention(nn.Module):
+    """Обновляет представления токенов с помощью нескольких голов внимания."""
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+
+        if d_model <= 0:
+            raise ValueError("d_model должен быть положительным числом.")
+        if n_heads <= 0:
+            raise ValueError("n_heads должен быть положительным числом.")
+        if d_model % n_heads != 0:
+            raise ValueError("d_model должен делиться на n_heads без остатка.")
+
+        self.d_model = d_model
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+
+        # Каждая проекция создаёт Q, K или V для всех голов сразу.
+        self.q_proj = nn.Linear(d_model, d_model)
+        self.k_proj = nn.Linear(d_model, d_model)
+        self.v_proj = nn.Linear(d_model, d_model)
+
+        # Объединённый результат голов проходит через ещё одну проекцию.
+        self.out_proj = nn.Linear(d_model, d_model)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        attention_mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        Args:
+            x: входные векторы формы (batch, sequence_length, d_model).
+            attention_mask: 1/True для настоящих токенов, 0/False для <PAD>.
+
+        Returns:
+            Выход формы (batch, sequence_length, d_model) и веса внимания
+            формы (batch, n_heads, sequence_length, sequence_length).
+        """
+        if x.ndim != 3:
+            raise ValueError("x должен иметь форму (batch, sequence_length, d_model).")
+        if x.shape[-1] != self.d_model:
+            raise ValueError(
+                f"Последняя размерность x должна быть {self.d_model}, "
+                f"получено {x.shape[-1]}."
+            )
+
+        batch_size, sequence_length, _ = x.shape
+
+        # Получаем запросы, ключи и значения.
+        q = self.q_proj(x)
+        k = self.k_proj(x)
+        v = self.v_proj(x)
+
+        # Разделяем последнюю размерность на n_heads отдельных голов.
+        # Было: (B, T, d_model). Становится: (B, H, T, head_dim).
+        q = q.view(batch_size, sequence_length, self.n_heads, self.head_dim).transpose(1, 2)
+        k = k.view(batch_size, sequence_length, self.n_heads, self.head_dim).transpose(1, 2)
+        v = v.view(batch_size, sequence_length, self.n_heads, self.head_dim).transpose(1, 2)
+
+        # Для каждого токена считаем совместимость его Query со всеми Key.
+        scores = q @ k.transpose(-2, -1)
+        scores = scores / (self.head_dim ** 0.5)
+
+        if attention_mask is not None:
+            if attention_mask.shape != (batch_size, sequence_length):
+                raise ValueError(
+                    "attention_mask должна иметь форму (batch, sequence_length)."
+                )
+
+            # True означает настоящий токен. Padding-позиции не должны
+            # получать вес внимания как Key.
+            valid_tokens = attention_mask.to(device=x.device, dtype=torch.bool)
+
+            if not valid_tokens.any(dim=1).all():
+                raise ValueError("В каждом примере должен быть хотя бы один настоящий токен.")
+
+            padding_mask = ~valid_tokens[:, None, None, :]
+            scores = scores.masked_fill(padding_mask, torch.finfo(scores.dtype).min)
+
+        # Превращаем оценки в веса и собираем взвешенную сумму Value.
+        attention_weights = torch.softmax(scores, dim=-1)
+        context = attention_weights @ v
+
+        # Объединяем головы обратно в размерность d_model.
+        context = context.transpose(1, 2).contiguous()
+        context = context.view(batch_size, sequence_length, self.d_model)
+
+        return self.out_proj(context), attention_weights
+
