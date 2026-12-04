@@ -77,18 +77,6 @@ class MultiHeadSelfAttention(nn.Module):
         # Объединённый результат голов проходит через ещё одну проекцию.
         self.out_proj = nn.Linear(d_model, d_model)
 
-    class FeedForwardNetwork(nn.Module):
-
-    def __init__(self, d_model: int, d_ff: int):
-        super().__init__()
-
-        # Здесь будут три компонента FFN
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-
-        # Здесь будет последовательное преобразование x
-        pass
-
     def forward(
         self,
         x: torch.Tensor,
@@ -154,3 +142,26 @@ class MultiHeadSelfAttention(nn.Module):
 
         return self.out_proj(context), attention_weights
 
+
+class FeedForwardNetwork(nn.Module):
+    """Двухслойная сеть, отдельно преобразующая представление каждого токена."""
+
+    def __init__(self, d_model: int, d_ff: int) -> None:
+        super().__init__()
+
+        if d_model <= 0 or d_ff <= 0:
+            raise ValueError("d_model и d_ff должны быть положительными числами.")
+
+        # Первый слой расширяет размерность: d_model -> d_ff.
+        self.linear1 = nn.Linear(d_model, d_ff)
+
+        # GELU добавляет нелинейность между двумя линейными слоями.
+        self.activation = nn.GELU()
+
+        # Второй слой возвращает исходную размерность: d_ff -> d_model.
+        self.linear2 = nn.Linear(d_ff, d_model)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Пока оставлено как следующее учебное задание."""
+
+        raise NotImplementedError("Прямой проход FFN пока не реализован.")
