@@ -1,6 +1,6 @@
 import unittest
 
-from src.data import build_vocab, tokenize
+from src.data import build_vocab, encode, tokenize
 
 
 class TokenizeTests(unittest.TestCase):
@@ -59,6 +59,45 @@ class BuildVocabTests(unittest.TestCase):
     def test_vocab_size_must_be_at_least_two(self):
         with self.assertRaises(ValueError):
             build_vocab(["some text"], max_vocab_size=1)
+
+
+class EncodeTests(unittest.TestCase):
+    def setUp(self):
+        self.vocab = {
+            "<PAD>": 0,
+            "<UNK>": 1,
+            "the": 2,
+            "movie": 3,
+            "was": 4,
+            "good!": 5,
+        }
+
+    def test_known_tokens_are_converted_to_ids(self):
+        encoded = encode("The movie was good!", self.vocab)
+
+        self.assertEqual(encoded, [2, 3, 4, 5])
+
+    def test_unknown_tokens_use_unk_id(self):
+        encoded = encode("The film was great!", self.vocab)
+
+        self.assertEqual(encoded, [2, 1, 4, 1])
+
+    def test_long_sequences_are_truncated(self):
+        encoded = encode(
+            "The movie was good!",
+            self.vocab,
+            max_length=2,
+        )
+
+        self.assertEqual(encoded, [2, 3])
+
+    def test_max_length_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            encode("The movie", self.vocab, max_length=0)
+
+    def test_empty_text_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            encode("   ", self.vocab)
 
 
 if __name__ == "__main__":
