@@ -189,3 +189,34 @@ class TransformerBlock(nn.Module):
         # Два независимых слоя нормализации.
         self.norm1 = nn.LayerNorm(d_model)
         self.norm2 = nn.LayerNorm(d_model)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        attention_mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Применяет Attention и Feed Forward с остаточными связями."""
+
+        # Сначала нормализуем вход для механизма внимания.
+        normalized_x = self.norm1(x)
+
+        # Attention возвращает новые представления токенов и веса внимания.
+        attention_output, attention_weights = self.attention(
+            normalized_x,
+            attention_mask,
+        )
+
+        # Сохраняем исходную информацию через остаточную связь.
+        x = x + attention_output
+
+        # Нормализуем результат перед Feed Forward.
+        normalized_x = self.norm2(x)
+
+        # Feed Forward преобразует каждый токен отдельно.
+        ff_output = self.feed_forward(normalized_x)
+
+        # Вторая остаточная связь.
+        x = x + ff_output
+
+        return x, attention_weights
+
