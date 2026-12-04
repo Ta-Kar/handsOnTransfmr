@@ -258,3 +258,17 @@ class TransformerClassifier(nn.Module):
         # Финальный слой для классификации.
         self.classifier = nn.Linear(d_model, num_classes)
 
+    def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
+        """Проверяет вход и создаёт маску настоящих токенов."""
+
+        # Проверяем, что вход имеет форму (batch, sequence_length).
+        if input_ids.ndim != 2:
+            raise ValueError("input_ids должен иметь двумерную форму.")
+
+        # True — настоящий токен, False — PAD.
+        attention_mask = input_ids != self.pad_idx
+
+        # В каждом примере должен быть хотя бы один настоящий токен.
+        if not attention_mask.any(dim=1).all():
+            raise ValueError("В последовательности не должно быть только PAD-токенов.")
+
