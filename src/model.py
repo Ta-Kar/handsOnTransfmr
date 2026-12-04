@@ -220,3 +220,41 @@ class TransformerBlock(nn.Module):
 
         return x, attention_weights
 
+class TransformerClassifier(nn.Module):
+    """Transformer для классификации текстовых последовательностей."""
+
+    def __init__(
+        self,
+        vocab_size: int,
+        d_model: int,
+        n_heads: int,
+        d_ff: int,
+        n_layers: int,
+        max_seq_len: int,
+        pad_idx: int,
+        num_classes: int = 2,
+    ) -> None:
+        super().__init__()
+
+        if n_layers <= 0:
+            raise ValueError("n_layers должен быть положительным числом.")
+
+        self.pad_idx = pad_idx
+
+        # Преобразуем ID токенов в векторы.
+        self.embedding = TokenAndPositionEmbedding(
+            vocab_size,
+            d_model,
+            max_seq_len,
+            pad_idx,
+        )
+
+        # Создаём несколько последовательных блоков Transformer.
+        self.blocks = nn.ModuleList([
+            TransformerBlock(d_model, n_heads, d_ff)
+            for _ in range(n_layers)
+        ])
+
+        # Финальный слой для классификации.
+        self.classifier = nn.Linear(d_model, num_classes)
+
