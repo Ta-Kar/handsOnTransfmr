@@ -162,6 +162,9 @@ class FeedForwardNetwork(nn.Module):
         self.linear2 = nn.Linear(d_ff, d_model)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Пока оставлено как следующее учебное задание."""
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+    hidden = self.linear1(x)
+    hidden = self.activation(hidden)
+    output = self.linear2(hidden)
 
-        raise NotImplementedError("Прямой проход FFN пока не реализован.")
+    return output
