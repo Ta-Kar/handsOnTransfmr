@@ -77,6 +77,18 @@ class MultiHeadSelfAttention(nn.Module):
         # Объединённый результат голов проходит через ещё одну проекцию.
         self.out_proj = nn.Linear(d_model, d_model)
 
+    class FeedForwardNetwork(nn.Module):
+
+    def __init__(self, d_model: int, d_ff: int):
+        super().__init__()
+
+        # Здесь будут три компонента FFN
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+
+        # Здесь будет последовательное преобразование x
+        pass
+
     def forward(
         self,
         x: torch.Tensor,
