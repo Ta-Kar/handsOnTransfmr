@@ -35,20 +35,22 @@ class TokenAndPositionEmbedding(nn.Module):
         )
 
     def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
-        """Возвращает векторы для input_ids формы (размер пакета, длина последовательности)."""
+        """Преобразует ID токенов формы (batch, sequence_length) в векторы."""
 
-        # ЗАДАЧА 3:
-        # Получи размер пакета и длину последовательности из input_ids.shape.
-        #
-        # ЗАДАЧА 4:
-        # Создай ID позиций: 0, 1, ..., sequence_length - 1.
-        # Проверь, что они находятся на том же устройстве, что и input_ids.
-        #
-        # ЗАДАЧА 5:
-        # Получи эмбеддинги токенов и эмбеддинги позиций.
-        # Сложи их и верни результат.
-        #
-        # Ожидаемая форма результата:
-        # (размер пакета, длина последовательности, d_model)
+        batch_size, sequence_length = input_ids.shape
 
-        raise NotImplementedError("Прямой проход пока не реализован.")
+        # Создаём номера позиций: 0, 1, ..., sequence_length - 1.
+        # Они должны находиться на том же устройстве, что и входные ID.
+        position_ids = torch.arange(
+            sequence_length,
+            device=input_ids.device,
+        ).unsqueeze(0)
+
+        # Получаем векторы токенов и векторы их позиций.
+        token_vectors = self.token_embedding(input_ids)
+        position_vectors = self.position_embedding(position_ids)
+
+        # position_vectors имеет форму (1, sequence_length, d_model).
+        # PyTorch автоматически повторяет её по batch при сложении.
+        # Результат имеет форму (batch_size, sequence_length, d_model).
+        return token_vectors + position_vectors
